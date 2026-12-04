@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
-const out = path.join(root, 'dist-ipad');
+const out = path.join(root, '..', 'dist-ipad');
 const pub = path.join(root, 'public');
 const src = path.join(root, 'ipad');
 const read = (f) => fs.readFileSync(f, 'utf8');
@@ -97,7 +97,7 @@ fs.copyFileSync(path.join(src, 'sw.js'), path.join(out, 'sw.js'));
 fs.writeFileSync(path.join(out, 'version.json'), JSON.stringify({ version, label: stamp, files: list }, null, 1));
 
 // Kopie für GitHub Pages
-const docs = path.join(root, 'docs', 'ipad');
+const docs = path.join(root, '..', 'docs', 'ipad');
 fs.rmSync(docs, { recursive: true, force: true });
 fs.cpSync(out, docs, { recursive: true });
 console.log(`iPad-Version gebaut: dist-ipad/ und docs/ipad/ (${list.length} Dateien, Version ${version})`);

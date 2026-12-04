@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
-const out = path.join(root, 'docs');
+const out = path.join(root, '..', 'docs');
 const pub = path.join(root, 'public');
 
 // docs/ipad gehört zur iPad-Version (npm run build:ipad) und bleibt stehen
