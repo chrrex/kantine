@@ -55,7 +55,7 @@ const TABELLEN = [
     id TEXT PRIMARY KEY, schluessel TEXT, quelle TEXT, gastromatic_id TEXT, staff_number TEXT,
     first_name TEXT NOT NULL DEFAULT '', last_name TEXT NOT NULL DEFAULT '', company_id TEXT,
     pin_hash TEXT, is_active INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0,
-    deactivation_date TEXT, leave_date TEXT, geaendert_von TEXT, geaendert_am TEXT)`,
+    deactivation_date TEXT, leave_date TEXT, geaendert_von TEXT, geaendert_am TEXT, pin_len INTEGER)`,
   `CREATE INDEX IF NOT EXISTS idx_employees_pin ON employees(pin_hash)`,
   `CREATE INDEX IF NOT EXISTS idx_employees_key ON employees(schluessel)`,
   `CREATE TABLE IF NOT EXISTS bookings (
@@ -86,8 +86,8 @@ let tabellenDa = false;
 export async function tabellenAnlegen(db) {
   if (tabellenDa || !db) return;
   await db.batch(TABELLEN.map((sql) => db.prepare(sql)));
-  // Beispiel für eine spätere Spalte:
-  // try { await db.prepare('ALTER TABLE bookings ADD COLUMN notiz TEXT').run(); } catch { /* gibt es schon */ }
+  // Spätere Spalten (bei bestehenden Datenbanken nachrüsten)
+  try { await db.prepare('ALTER TABLE employees ADD COLUMN pin_len INTEGER').run(); } catch { /* gibt es schon */ }
   tabellenDa = true;
 }
 

@@ -91,7 +91,7 @@ export async function importieren({ request, env, data }) {
     const alt = nachKey.get(k);
     rows.push({
       id: alt ? alt.id : `e-${zufall(8)}`, k, nr: r.staff_number, vn: r.first_name, nn: r.last_name, firma: firmen.get(r.company),
-      aktiv: r.active ? 1 : 0, pin: r.pin && r.active ? await pinHash(env, r.pin) : null,
+      aktiv: r.active ? 1 : 0, pin: r.pin && r.active ? await pinHash(env, r.pin) : null, len: r.pin && r.active ? r.pin.length : null,
     });
   }
   const t = zeitstempel();
@@ -102,12 +102,12 @@ export async function importieren({ request, env, data }) {
       ON CONFLICT(id) DO NOTHING`).bind(JSON.stringify(neueFirmen)),
     db.prepare(`UPDATE employees SET is_active = 0, pin_hash = NULL, geaendert_von = ?2, geaendert_am = ?3
       WHERE is_active = 1 AND id NOT IN (SELECT value FROM json_each(?1))`).bind(JSON.stringify(rows.map((r) => r.id)), data.wer, t),
-    db.prepare(`INSERT INTO employees (id, schluessel, quelle, gastromatic_id, staff_number, first_name, last_name, company_id, pin_hash, is_active, deleted, geaendert_von, geaendert_am)
+    db.prepare(`INSERT INTO employees (id, schluessel, quelle, gastromatic_id, staff_number, first_name, last_name, company_id, pin_hash, pin_len, is_active, deleted, geaendert_von, geaendert_am)
       SELECT json_extract(value, '$.id'), json_extract(value, '$.k'), 'datei', NULL, json_extract(value, '$.nr'), json_extract(value, '$.vn'),
-        json_extract(value, '$.nn'), json_extract(value, '$.firma'), json_extract(value, '$.pin'), json_extract(value, '$.aktiv'), 0, ?2, ?3
+        json_extract(value, '$.nn'), json_extract(value, '$.firma'), json_extract(value, '$.pin'), json_extract(value, '$.len'), json_extract(value, '$.aktiv'), 0, ?2, ?3
       FROM json_each(?1) WHERE true
       ON CONFLICT(id) DO UPDATE SET schluessel = excluded.schluessel, quelle = 'datei', staff_number = excluded.staff_number,
-        first_name = excluded.first_name, last_name = excluded.last_name, company_id = excluded.company_id, pin_hash = excluded.pin_hash,
+        first_name = excluded.first_name, last_name = excluded.last_name, company_id = excluded.company_id, pin_hash = excluded.pin_hash, pin_len = excluded.pin_len,
         is_active = excluded.is_active, deleted = 0, geaendert_von = excluded.geaendert_von, geaendert_am = excluded.geaendert_am`)
       .bind(JSON.stringify(rows), data.wer, t),
     einstellungSetzen(env, 'last_import_at', t, data.wer),
@@ -139,12 +139,12 @@ export async function hinzufuegen({ request, env, data }) {
   if (!firma) { firma = { id: `c-${zufall(6)}`, name: r.company }; st.push(env.DB.prepare('INSERT INTO companies (id, name) VALUES (?1, ?2)').bind(firma.id, firma.name)); }
   const id = e ? e.id : `e-${zufall(8)}`;
   const t = zeitstempel();
-  st.push(env.DB.prepare(`INSERT INTO employees (id, schluessel, quelle, staff_number, first_name, last_name, company_id, pin_hash, is_active, deleted, geaendert_von, geaendert_am)
-    VALUES (?1, ?2, 'manuell', ?3, ?4, ?5, ?6, ?7, 1, 0, ?8, ?9)
+  st.push(env.DB.prepare(`INSERT INTO employees (id, schluessel, quelle, staff_number, first_name, last_name, company_id, pin_hash, pin_len, is_active, deleted, geaendert_von, geaendert_am)
+    VALUES (?1, ?2, 'manuell', ?3, ?4, ?5, ?6, ?7, ?10, 1, 0, ?8, ?9)
     ON CONFLICT(id) DO UPDATE SET staff_number = excluded.staff_number, first_name = excluded.first_name, last_name = excluded.last_name,
-      company_id = excluded.company_id, pin_hash = excluded.pin_hash, is_active = 1, deleted = 0,
+      company_id = excluded.company_id, pin_hash = excluded.pin_hash, pin_len = excluded.pin_len, is_active = 1, deleted = 0,
       geaendert_von = excluded.geaendert_von, geaendert_am = excluded.geaendert_am`)
-    .bind(id, k, r.staff_number, r.first_name, r.last_name, firma.id, h, data.wer, t));
+    .bind(id, k, r.staff_number, r.first_name, r.last_name, firma.id, h, data.wer, t, r.pin.length));
   st.push(protokoll(env, data.wer, 'employee_added', { name: `${r.first_name} ${r.last_name}`, nr: r.staff_number, company: firma.name, wieder_aktiviert: e ? true : undefined }));
   await env.DB.batch(st);
   return json({ ok: true, name: `${r.first_name} ${r.last_name}`, revived: !!e });

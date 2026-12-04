@@ -147,7 +147,7 @@ export async function abgleichen(env, wer = 'system') {
       if (pinOk) mitPin++;
       rows.push({
         id: `g-${e.id}`, gid: String(e.id), nr: clean(e.staff_number, 30), vn: clean(e.first_name, 60), nn: clean(e.last_name, 60),
-        firma: `g-${e._org}`, pin: pinOk ? await pinHash(env, pin) : null, aktiv,
+        firma: `g-${e._org}`, pin: pinOk ? await pinHash(env, pin) : null, len: pinOk ? pin.length : null, aktiv,
         deakt: istDatum(deaktiviert) ? deaktiviert : null, austritt: istDatum(austritt) ? austritt : null,
       });
     }
@@ -159,13 +159,13 @@ export async function abgleichen(env, wer = 'system') {
       // Wer nicht mehr geliefert wird, wird gesperrt
       db.prepare(`UPDATE employees SET is_active = 0, pin_hash = NULL, geaendert_von = ?2, geaendert_am = ?3
         WHERE is_active = 1 AND id NOT IN (SELECT value FROM json_each(?1))`).bind(JSON.stringify(rows.map((r) => r.id)), wer, start),
-      db.prepare(`INSERT INTO employees (id, schluessel, quelle, gastromatic_id, staff_number, first_name, last_name, company_id, pin_hash, is_active, deleted, deactivation_date, leave_date, geaendert_von, geaendert_am)
+      db.prepare(`INSERT INTO employees (id, schluessel, quelle, gastromatic_id, staff_number, first_name, last_name, company_id, pin_hash, pin_len, is_active, deleted, deactivation_date, leave_date, geaendert_von, geaendert_am)
         SELECT json_extract(value, '$.id'), json_extract(value, '$.id'), 'gastromatic', json_extract(value, '$.gid'), json_extract(value, '$.nr'),
           json_extract(value, '$.vn'), json_extract(value, '$.nn'), json_extract(value, '$.firma'), json_extract(value, '$.pin'),
-          json_extract(value, '$.aktiv'), 0, json_extract(value, '$.deakt'), json_extract(value, '$.austritt'), ?2, ?3
+          json_extract(value, '$.len'), json_extract(value, '$.aktiv'), 0, json_extract(value, '$.deakt'), json_extract(value, '$.austritt'), ?2, ?3
         FROM json_each(?1) WHERE true
         ON CONFLICT(id) DO UPDATE SET staff_number = excluded.staff_number, first_name = excluded.first_name, last_name = excluded.last_name,
-          company_id = excluded.company_id, pin_hash = excluded.pin_hash, is_active = excluded.is_active, deleted = 0,
+          company_id = excluded.company_id, pin_hash = excluded.pin_hash, pin_len = excluded.pin_len, is_active = excluded.is_active, deleted = 0,
           deactivation_date = excluded.deactivation_date, leave_date = excluded.leave_date,
           geaendert_von = excluded.geaendert_von, geaendert_am = excluded.geaendert_am`).bind(JSON.stringify(rows), wer, start),
       einstellungSetzen(env, 'last_sync_at', start, wer),

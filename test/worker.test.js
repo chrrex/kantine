@@ -124,6 +124,7 @@ test('Import: Fehler erkennen, übernehmen, PIN nie im Klartext', async () => {
   const r = await admin('POST', '/api/admin/import', { records: LISTE, columns: ['staff_number'], file: 'liste.xlsx', apply: true });
   assert.equal(r.data.applied, true);
   assert.equal((await tablet('GET', '/api/kiosk/config')).data.employees, 3);
+  assert.equal((await tablet('GET', '/api/kiosk/config')).data.pinLength, 4, 'alle PINs 4-stellig → automatisch buchen');
   for (const pin of ['4711', '0815', '2468', '1357']) assert.ok(!allesInDb().includes(`"${pin}"`) && !allesInDb().includes(`:${pin}`), `PIN ${pin} im Klartext gefunden`);
   // LESER darf nicht importieren
   assert.equal((await call('POST', '/api/admin/import', { als: LESER, body: { records: LISTE } })).status, 403);
@@ -210,13 +211,14 @@ test('Verwaltung: Liste, Storno, Nachtrag, Monate, Export', async () => {
 
 test('Person hinzufügen und löschen', async () => {
   assert.match((await admin('POST', '/api/admin/employees', { first_name: 'E', last_name: 'F', pin: '4711' })).data.error, /schon an Anna Becker/);
-  const ok = await admin('POST', '/api/admin/employees', { first_name: 'Emil', last_name: 'Neu', pin: '9182', company: 'Gutsbetrieb' });
+  const ok = await admin('POST', '/api/admin/employees', { first_name: 'Emil', last_name: 'Neu', pin: '91822', company: 'Gutsbetrieb' });
   assert.equal(ok.data.ok, true);
-  assert.equal((await tablet('POST', '/api/kiosk/meal', { pin: '9182' })).data.firstName, 'Emil');
+  assert.equal((await tablet('GET', '/api/kiosk/config')).data.pinLength, null, 'gemischte Längen → grüner Haken nötig');
+  assert.equal((await tablet('POST', '/api/kiosk/meal', { pin: '91822' })).data.firstName, 'Emil');
   const e = (await admin('GET', '/api/admin/employees?q=emil')).data.rows[0];
   const d = await admin('DELETE', `/api/admin/employees/${e.id}`);
   assert.equal(d.data.keptForBookings, true);
-  assert.equal((await tablet('POST', '/api/kiosk/meal', { pin: '9182' })).data.code, 'pin_unknown');
+  assert.equal((await tablet('POST', '/api/kiosk/meal', { pin: '91822' })).data.code, 'pin_unknown');
 });
 
 test('Gastromatic: Prüfen ohne Namen/PINs, Abgleich, Stempelprüfung', async () => {

@@ -1,7 +1,7 @@
 -- Nur zur Übersicht: Die Tabellen legt der Worker beim ersten Aufruf selbst an (src/worker.js → TABELLEN).
 CREATE TABLE companies (id TEXT PRIMARY KEY, name TEXT NOT NULL);
 -- Mitarbeitende: PIN nur als HMAC (pin_hash), nie im Klartext. quelle: datei | gastromatic | manuell
-CREATE TABLE employees (id TEXT PRIMARY KEY, schluessel TEXT, quelle TEXT, gastromatic_id TEXT, staff_number TEXT,
+CREATE TABLE employees (id TEXT PRIMARY KEY, schluessel TEXT, quelle TEXT, gastromatic_id TEXT, staff_number TEXT, pin_len INTEGER,
   first_name TEXT, last_name TEXT, company_id TEXT, pin_hash TEXT, is_active INTEGER, deleted INTEGER,
   deactivation_date TEXT, leave_date TEXT, geaendert_von TEXT, geaendert_am TEXT);
 -- Essen: höchstens eins je Person und Tag (Index uq_booking_per_day). punch_checked: NULL = keine Prüfung, 1 = geprüft, 0 = Gastromatic nicht erreichbar

@@ -104,10 +104,12 @@
   }
 
   // ---------- Pin-Eingabe ----------
+  // Gemerkte PIN-Länge, damit das automatische Buchen auch nach einem Neustart ohne WLAN funktioniert
+  let pinLength = 0;
   function renderDots() {
     const dots = $('dots');
     dots.replaceChildren();
-    const count = Math.max(MIN_DOTS, state.pin.length);
+    const count = pinLength || Math.max(MIN_DOTS, state.pin.length);
     for (let i = 0; i < count; i++) {
       const d = document.createElement('span');
       d.className = 'dot' + (i < state.pin.length ? ' filled' : '');
@@ -124,6 +126,8 @@
     state.pin += d;
     renderDots();
     setTimer('pinIdle', PIN_IDLE_MS, resetPin);
+    // Alle PINs gleich lang: nach der letzten Ziffer automatisch buchen (kurz warten, damit der Punkt sichtbar wird)
+    if (pinLength && state.pin.length === pinLength) setTimeout(() => { if (state.pin.length === pinLength) submitPin(); }, 150);
   }
 
   function deleteDigit() {
@@ -253,6 +257,7 @@
     get(k, fallback) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; } catch { return fallback; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
   };
+  pinLength = Number(store.get('kantine-pin-length', 0)) || 0;
   const queue = () => store.get(QUEUE_KEY, []);
   const canQueue = () => !!(window.crypto && crypto.subtle && store.get(KEY_KEY, null));
 
@@ -625,6 +630,9 @@
       soundsEnabled = cfg.sounds !== false;
       $('group-button').hidden = !cfg.groups;
       if (cfg.offlineKey) store.set(KEY_KEY, cfg.offlineKey);
+      pinLength = Number(cfg.pinLength) || 0;
+      store.set('kantine-pin-length', pinLength);
+      renderDots();
       setOnline(true);
       if (!cfg.employees) note('Noch keine Mitarbeiterliste hinterlegt. HR: bitte in der Verwaltung importieren.');
       else if (cfg.exportDue) note('Hinweis für HR: Die Monatsabrechnung ist fällig. Bitte in der Verwaltung das Excel erstellen.');

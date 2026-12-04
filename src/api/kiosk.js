@@ -94,11 +94,15 @@ export { essenEintragen };
 export async function config({ env }) {
   const s = await einstellungen(env);
   const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM employees WHERE is_active = 1 AND pin_hash IS NOT NULL AND deleted = 0').first();
+  // Haben alle PINs dieselbe Länge, bucht das Tablet ohne grünen Haken, sobald die letzte Ziffer getippt ist
+  const l = await env.DB.prepare(`SELECT COUNT(DISTINCT pin_len) AS arten, MAX(pin_len) AS len, SUM(pin_len IS NULL) AS offen
+    FROM employees WHERE is_active = 1 AND pin_hash IS NOT NULL AND deleted = 0`).first();
   return json({
     ok: true,
     sounds: s.sounds_enabled !== '0',
     groups: true,
     employees: n ? n.n : 0,
+    pinLength: l && l.arten === 1 && !l.offen ? l.len : null,
     exportDue: (await abrechnungFaellig(env, s)).due,
     offlineKey: await offline.oeffentlicherSchluessel(env),
     offlineMaxAgeDays: offline.MAX_TAGE,
