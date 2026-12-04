@@ -4,7 +4,7 @@
  * (z. B. nach einem Neustart des Tablets während eines WLAN-Ausfalls).
  * Immer zuerst das Netz, nur bei Ausfall die gespeicherte Kopie.
  */
-const CACHE = 'kantine-kiosk-cf-v2';
+const CACHE = 'kantine-kiosk-cf-v3';
 const ASSETS = [
   '/kiosk/',
   '/kiosk/kiosk.css',

@@ -13,3 +13,11 @@
 .privacy-wrap { max-width: 760px; margin: 0 auto; padding: 40px 24px 64px; }
 .privacy-page .privacy { background: #FFFFFF; border: 1px solid #D3D4C8; border-radius: 16px; padding: 32px; }
 @media (max-width: 600px) { .privacy-page .privacy { padding: 20px; } .privacy h1 { font-size: 26px; } }
+.privacy-bar { display: flex; justify-content: flex-end; margin-bottom: 16px; }
+.privacy-bar.bottom { justify-content: center; margin: 24px 0 0; }
+.privacy-close {
+  display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 20px; border-radius: 10px;
+  border: 2px solid #6B7A3E; background: #6B7A3E; color: #FFFFFF; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer;
+}
+.privacy-close svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; }
+.privacy-bar.bottom .privacy-close { min-width: min(320px, 100%); justify-content: center; }

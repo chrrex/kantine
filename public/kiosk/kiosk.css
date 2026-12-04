@@ -252,3 +252,15 @@ input[type="text"]:focus { outline: 3px solid var(--green); outline-offset: 1px;
   .stepper button { width: 64px; height: 64px; font-size: 34px; }
   .stepper input { width: 110px; height: 64px; font-size: 36px; }
 }
+
+/* Datenschutz: deutlich sichtbares Schließen oben und unten */
+.close-strong { background: var(--green) !important; border-color: var(--green) !important; color: var(--white); }
+.privacy-end { display: flex; justify-content: center; padding: 0 24px 48px; }
+.close-big {
+  width: min(480px, 100%); height: 80px; border-radius: 16px; border: 2px solid var(--green);
+  background: var(--green); color: var(--white); font-size: 26px; font-weight: 600;
+  display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+}
+.close-big svg { width: 28px; height: 28px; stroke-width: 2.5; }
+.close-big:active { transform: scale(.98); }
+@media (max-width: 700px) { .close-big { height: 64px; font-size: 22px; } }
