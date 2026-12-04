@@ -14,7 +14,7 @@
       "binding": "DB",
       "database_name": "kantine",
       // Datenbank-ID aus Cloudflare → D1 → Datenbank „kantine“ → Übersicht
-      "database_id": "HIER-DATENBANK-ID-EINTRAGEN"
+      "database_id": "33a9f5c0-f041-4154-a05a-dfc972955b81"
     }
   ],
   // Variablen und Geheimnisse werden im Cloudflare-Dashboard gepflegt und bei jeder Bereitstellung beibehalten.
