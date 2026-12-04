@@ -2,7 +2,7 @@
 
 # Datenschutzhinweise zur Kantinen-App
 
-Hier erfährst du, welche Daten die Kantinen-App über dich speichert, wofür und wie lange.
+Hier erfährst du, welche Daten die Kantinen-App über dich speichert, wofür, wer sie sieht und wie lange sie aufbewahrt werden.
 
 ## Wer ist verantwortlich?
 
@@ -12,45 +12,57 @@ Datenschutzbeauftragte/r: [Name, E-Mail]
 ## Wofür werden die Daten verarbeitet?
 
 - um zu erfassen, wer in der Kantine zu Mittag gegessen hat,
-- um Gästeessen der richtigen Firma zuzuordnen,
+- um Gäste- und Gruppenessen der richtigen Firma zuzuordnen,
 - damit HR und das Steuerbüro die Mitarbeiteressen lohnsteuerlich abrechnen können (Sachbezug).
 
 ## Welche Daten werden gespeichert?
 
-- Aus der Mitarbeiterliste von HR oder aus Gastromatic: Name, Personalnummer, Gesellschaft, ob du aktiv beschäftigt bist und dein Terminal-Pin. Der Pin wird nur verschlüsselt (als Hash) gespeichert, nie im Klartext.
-- Optional, wenn die Stempelprüfung eingeschaltet ist: ob du heute eingestempelt warst – nur ja oder nein, keine Arbeitszeiten.
-- Deine Buchungen: Datum und Uhrzeit des Essens.
+- Aus der Mitarbeiterliste von HR (oder, falls eingeschaltet, aus Gastromatic): Vorname, Nachname, Personalnummer, Gesellschaft, ob du buchen darfst und dein Terminal-Pin.
+- Dein Pin wird nur mit einem geheimen Schlüssel verschlüsselt gespeichert (als Hash), nie im Klartext. Auch HR kann ihn in der App nicht sehen.
+- Deine Buchungen: Datum und Uhrzeit des Essens, bei nachgetragenen oder stornierten Buchungen zusätzlich der Kommentar und wer die Änderung vorgenommen hat.
 - Bei Gästen: Name des Gastes, zahlende Firma, Grund und wer eingeladen hat.
+- Bei Gruppen: Name der Gruppe, Anzahl der Essen, Bemerkung, zahlende Firma und wer die Gruppe angemeldet hat.
+- Nur wenn die Stempelprüfung mit Gastromatic eingeschaltet ist: ob du am Tag eingestempelt warst – nur ja oder nein, keine Arbeitszeiten.
 
-Bankverbindung, Gehalt, Steuer- und Sozialversicherungsdaten, Adresse oder Geburtsdatum ruft die App nicht ab.
+Bankverbindung, Gehalt, Steuer- und Sozialversicherungsdaten, Adresse oder Geburtsdatum werden nicht erfasst.
 
 ## Rechtsgrundlage
 
-Art. 6 Abs. 1 lit. b DSGVO (Durchführung des Arbeitsverhältnisses) und Art. 6 Abs. 1 lit. c DSGVO (steuerliche Pflichten des Arbeitgebers). [Bitte prüfen lassen.]
+Art. 6 Abs. 1 lit. b DSGVO in Verbindung mit § 26 BDSG (Durchführung des Arbeitsverhältnisses) und Art. 6 Abs. 1 lit. c DSGVO (steuerliche Pflichten des Arbeitgebers). Für die Daten von Gästen: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer korrekten Abrechnung). [Bitte prüfen lassen.]
 
-## Wer bekommt die Daten?
+## Wer sieht die Daten?
 
-- HR und die Direktion über einen geschützten Zugang (Anmeldung mit Code per E-Mail).
-- Einmal im Monat erstellt HR eine Excel-Datei mit der Anzahl der Essen pro Person und gibt sie an unser Steuerbüro weiter.
-- Die App läuft bei Cloudflare, Inc. als Auftragsverarbeiter. Die Datenbank ist auf die Europäische Union beschränkt. [Auftragsverarbeitungsvertrag und Angaben zu Drittlandübermittlungen bitte von der bzw. dem Datenschutzbeauftragten prüfen lassen.]
-- Es werden keine weiteren externen Dienste eingebunden, auch keine Schriften oder Statistik-Werkzeuge.
+- HR und die Direktion in der Verwaltung der App. Die Anmeldung läuft mit einem Code, der an die dienstliche E-Mail-Adresse geschickt wird. Nur freigegebene Adressen kommen hinein, und nur ein Teil davon darf Daten ändern.
+- Jede Änderung (zum Beispiel Storno, Nachtrag, neue Mitarbeiterliste) und jeder Abruf der Abrechnungsdaten wird mit Name bzw. E-Mail-Adresse und Zeitpunkt protokolliert.
+- Einmal im Monat erstellt HR eine Excel-Datei mit den Essen pro Person sowie den Gäste- und Gruppenessen und gibt sie an unser Steuerbüro [Name] weiter.
+
+## Wo laufen die Daten?
+
+- Die App wird bei Cloudflare, Inc. betrieben, die als unser Auftragsverarbeiter tätig ist.
+- Die Datenbank ist so eingerichtet, dass die gespeicherten Daten in der Europäischen Union bleiben.
+- Beim Aufruf der App verarbeitet Cloudflare technisch notwendige Verbindungsdaten (zum Beispiel IP-Adresse), um die Seite auszuliefern und vor Angriffen zu schützen. Dabei kann nicht ausgeschlossen werden, dass Cloudflare auch außerhalb der EU tätig wird; Cloudflare ist nach dem EU-US Data Privacy Framework zertifiziert. [Auftragsverarbeitungsvertrag und Drittlandübermittlung bitte prüfen lassen.]
+- Wird Gastromatic angebunden, liest die App dort nur die oben genannten Felder. Gastromatic erhält von der App keine Daten.
+- Es werden keine weiteren externen Dienste eingebunden, auch keine Werbung, keine Schriften von fremden Servern und keine Statistik-Werkzeuge.
 
 ## Wie lange werden die Daten gespeichert?
 
-Buchungen und Gästedaten werden nach 12 Monaten automatisch gelöscht. Für die an HR und das Steuerbüro übergebenen Abrechnungsunterlagen gelten die gesetzlichen Aufbewahrungsfristen.
+- Buchungen, Gäste- und Gruppendaten sowie das Protokoll werden nach 12 Monaten automatisch gelöscht.
+- Wer nicht mehr in der Mitarbeiterliste steht, kann nicht mehr buchen. Der Eintrag wird gelöscht, sobald keine Buchungen mehr zu ihm gespeichert sind.
+- Für die an HR und das Steuerbüro übergebenen Abrechnungsunterlagen gelten die gesetzlichen Aufbewahrungsfristen.
 
 ## Am Tablet
 
-Nach der Pin-Eingabe wird nur dein Vorname angezeigt, der Bildschirm leert sich nach wenigen Sekunden. Nach fünf falschen Pins sperrt das Tablet kurz, damit niemand Pins durchprobieren kann.
-
-Ist das WLAN gestört, speichert das Tablet deine Eingabe verschlüsselt zwischen, bis die Verbindung wieder steht. Nur der Server kann sie lesen und prüft sie dann; danach wird sie vom Tablet gelöscht.
+- Nach der Pin-Eingabe wird nur dein Vorname angezeigt, der Bildschirm leert sich nach wenigen Sekunden.
+- Nach fünf falschen Pins sperrt das Tablet für eine Minute, damit niemand Pins durchprobieren kann.
+- Ist das WLAN gestört, speichert das Tablet deine Eingabe verschlüsselt zwischen (höchstens 7 Tage), bis die Verbindung wieder steht. Nur der Server kann sie lesen und prüft sie dann; danach wird sie vom Tablet gelöscht.
+- Das Tablet speichert ein technisch notwendiges Cookie, damit nur freigeschaltete Geräte buchen können. Es enthält keine Daten über dich.
 
 ## Gäste
 
-Wenn du Gäste einlädst, informiere sie bitte kurz, dass ihr Name für die Abrechnung erfasst wird.
+Wenn du Gäste einlädst, informiere sie bitte kurz, dass ihr Name für die Abrechnung erfasst und nach 12 Monaten gelöscht wird.
 
 ## Deine Rechte
 
 Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Widerspruch. Wende dich dafür an HR oder an die bzw. den Datenschutzbeauftragten. Du kannst dich außerdem bei der Aufsichtsbehörde beschweren: Die Landesbeauftragte für den Datenschutz und für das Recht auf Akteneinsicht Brandenburg.
 
-Stand: [Datum]
+Stand: Dezember 2026
