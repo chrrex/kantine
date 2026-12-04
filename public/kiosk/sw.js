@@ -4,9 +4,9 @@
  * (z. B. nach einem Neustart des Tablets während eines WLAN-Ausfalls).
  * Immer zuerst das Netz, nur bei Ausfall die gespeicherte Kopie.
  */
-const CACHE = 'kantine-kiosk-v1';
+const CACHE = 'kantine-kiosk-cf-v1';
 const ASSETS = [
-  '/kiosk',
+  '/kiosk/',
   '/kiosk/kiosk.css',
   '/kiosk/kiosk.js',
   '/shared/fonts.css',
@@ -36,8 +36,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  const isPage = req.mode === 'navigate' && (url.pathname === '/kiosk' || url.pathname === '/kiosk/');
-  const key = isPage ? '/kiosk' : url.pathname;
+  const isPage = req.mode === 'navigate' && (url.pathname === '/kiosk' || url.pathname === '/kiosk/' || url.pathname === '/kiosk/index.html');
+  const key = isPage ? '/kiosk/' : url.pathname;
   if (!isPage && !ASSETS.includes(key) && !CACHE_API.includes(key)) return;
 
   event.respondWith((async () => {

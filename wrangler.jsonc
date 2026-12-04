@@ -1,0 +1,26 @@
+{
+  // Name muss genau dem Namen des Workers im Cloudflare-Dashboard entsprechen
+  "name": "kantine",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  // Statische Seiten aus public/, alles unter /api/ geht zuerst an den Worker
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "kantine",
+      // Datenbank-ID aus Cloudflare → D1 → Datenbank „kantine“ → Übersicht
+      "database_id": "HIER-DATENBANK-ID-EINTRAGEN"
+    }
+  ],
+  // Variablen und Geheimnisse werden im Cloudflare-Dashboard gepflegt und bei jeder Bereitstellung beibehalten.
+  // Niemals Schlüssel oder Mitarbeiterdaten in diese Datei oder ins Repository schreiben.
+  "keep_vars": true,
+  // Jede Nacht um 1:30 UTC (2:30 bzw. 3:30 Uhr deutscher Zeit): Löschfrist und Gastromatic-Abgleich
+  "triggers": { "crons": ["30 1 * * *"] },
+  "observability": { "enabled": true }
+}

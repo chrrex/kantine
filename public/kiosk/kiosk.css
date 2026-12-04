@@ -227,3 +227,28 @@ input[type="text"]:focus { outline: 3px solid var(--green); outline-offset: 1px;
 #app[data-online="false"] .guest-button { opacity: .45; }
 .result.pending { background: var(--amber); }
 .result.pending .result-icon { color: var(--amber); }
+
+/* Hinweise am Tablet (nicht freigeschaltet, keine Mitarbeiterliste, Abrechnung fällig) */
+.kiosk-note {
+  margin: 0 32px; padding: 12px 18px; border-radius: 10px;
+  background: #FFF1D6; color: #1F2419; font-size: 18px; font-weight: 600; text-align: center;
+}
+.kiosk-note.err { background: #F8DEDB; color: #7A1A14; }
+
+/* Schmale Bildschirme (z. B. Handy zum Testen): untereinander statt nebeneinander */
+@media (max-width: 700px) {
+  .topbar { min-height: 72px; gap: 12px; padding: 10px 16px; }
+  .logo { height: 48px; }
+  .back, .privacy-button { height: 48px; padding: 0 14px; font-size: 18px; }
+  .pin-layout { flex-direction: column; align-items: stretch; padding: 20px 16px; gap: 24px; }
+  .pin-intro { gap: 16px; }
+  .pin-intro h1 { font-size: 34px; }
+  .lead { font-size: 20px; }
+  .dots { min-height: 48px; }
+  .mode-buttons .guest-button { width: 100%; height: 64px; font-size: 22px; }
+  .keypad { gap: 10px; }
+  .keypad button { width: auto; height: 72px; font-size: 36px; }
+  .kiosk-note { margin: 0 16px; font-size: 16px; }
+  .stepper button { width: 64px; height: 64px; font-size: 34px; }
+  .stepper input { width: 110px; height: 64px; font-size: 36px; }
+}

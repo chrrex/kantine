@@ -1,0 +1,17 @@
+# Sicherheits-Header für alle Seiten: keine fremden Skripte, keine Einbettung in fremde Seiten
+/*
+  Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  X-Robots-Tag: noindex, nofollow
+
+/admin/*
+  Cache-Control: no-cache
+
+/kiosk/*
+  Cache-Control: no-cache
+
+/kiosk/sw.js
+  Cache-Control: no-cache
+  Service-Worker-Allowed: /kiosk/

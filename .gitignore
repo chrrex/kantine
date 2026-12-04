@@ -7,3 +7,5 @@ data/
 *.xlsx
 .DS_Store
 dist-ipad/
+.wrangler/
+.dev.vars

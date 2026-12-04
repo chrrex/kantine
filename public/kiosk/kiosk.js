@@ -93,7 +93,7 @@
       body: JSON.stringify(body || {}),
     });
     setOnline(true);
-    if (res.status === 401) return { ok: false, code: 'kiosk_not_authorized' };
+    if (res.status === 401) { loadConfig(); return { ok: false, code: 'kiosk_not_authorized' }; }
     if (!res.ok && res.status >= 500) throw new Error('server');
     return res.json();
   }
@@ -336,11 +336,8 @@
     state.pingTimer = setInterval(ping, online ? PING_ONLINE_MS : PING_OFFLINE_MS);
   }
 
-  // In der iPad-Version läuft alles auf dem Gerät: WLAN spielt keine Rolle
-  if (!window.KANTINE_LOCAL) {
-    window.addEventListener('offline', () => setOnline(false));
-    window.addEventListener('online', () => ping());
-  }
+  window.addEventListener('offline', () => setOnline(false));
+  window.addEventListener('online', () => ping());
 
   // ---------- Gäste-Formular ----------
   function chip(label, group, onPick = validateGuestForm) {
@@ -593,26 +590,65 @@
     else if (e.key === 'Escape') goHome();
   });
 
+  // ---------- Hinweise und Freischaltung ----------
+  function note(text, isError) {
+    const el = $('kiosk-note');
+    el.textContent = text || '';
+    el.hidden = !text;
+    el.classList.toggle('err', !!isError);
+  }
+
+  /** Freischalt-Link: /kiosk/#freischalten=… – der Schlüssel steht nur im Fragment und geht nie in Server-Protokolle. */
+  async function activateFromLink() {
+    const m = location.hash.match(/freischalten=([0-9a-f]{20,})/i);
+    if (!m) return;
+    history.replaceState(null, '', location.pathname); // Schlüssel aus der Adresszeile entfernen
+    try {
+      const res = await request('/api/kiosk/activate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: m[1] }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) note(data.error || 'Freischaltung fehlgeschlagen.', true);
+    } catch {
+      note('Freischaltung nicht möglich: keine Verbindung.', true);
+    }
+  }
+
   async function loadConfig() {
     try {
       const res = await request('/api/kiosk/config', { method: 'GET' });
+      if (res.status === 401) {
+        setOnline(true);
+        note('Dieses Tablet ist noch nicht freigeschaltet. HR: Freischalt-Link aus der Verwaltung (Settings → Tablet) hier öffnen.', true);
+        return;
+      }
       if (!res.ok) return;
       const cfg = await res.json();
       soundsEnabled = cfg.sounds !== false;
       $('group-button').hidden = !cfg.groups;
       if (cfg.offlineKey) store.set(KEY_KEY, cfg.offlineKey);
       setOnline(true);
+      if (!cfg.employees) note('Noch keine Mitarbeiterliste hinterlegt. HR: bitte in der Verwaltung importieren.');
+      else if (cfg.exportDue) note('Hinweis für HR: Die Monatsabrechnung ist fällig. Bitte in der Verwaltung das Excel erstellen.');
+      else note('');
     } catch {
       setOnline(false);
     }
   }
-  loadConfig();
+  activateFromLink().finally(loadConfig);
+  window.addEventListener('hashchange', () => { if (/freischalten=/.test(location.hash)) activateFromLink().finally(loadConfig); });
+  setInterval(loadConfig, 10 * 60 * 1000);
   schedulePing();
 
-  // Tablet-Seite auch ohne WLAN starten können (nicht in der Klick-Demo)
-  if ('serviceWorker' in navigator && window.isSecureContext && !window.KANTINE_DEMO && !window.KANTINE_LOCAL) {
-    navigator.serviceWorker.register('/kiosk-sw.js', { scope: '/kiosk' }).catch(() => {});
+  // Tablet-Seite auch ohne WLAN starten können
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    navigator.serviceWorker.register('/kiosk/sw.js', { scope: '/kiosk/' }).catch(() => {});
   }
+
+  // Einmal pro Nacht neu laden, damit neue Versionen ankommen (nur wenn gerade niemand tippt)
+  const startedAt = Date.now();
+  setInterval(() => {
+    const idle = screens.pin.hasAttribute('data-active') && !state.pin && !state.busy;
+    if (new Date().getHours() === 3 && Date.now() - startedAt > 2 * 3600 * 1000 && idle && online) location.reload();
+  }, 5 * 60 * 1000);
 
   setInterval(setToday, 60 * 1000);
   goHome();

@@ -17,7 +17,7 @@ Datenschutzbeauftragte/r: [Name, E-Mail]
 
 ## Welche Daten werden gespeichert?
 
-- Aus Gastromatic: Name, Personalnummer, Gesellschaft, ob du aktiv beschäftigt bist und dein Terminal-Pin. Der Pin wird nur verschlüsselt (als Hash) gespeichert, nie im Klartext.
+- Aus der Mitarbeiterliste von HR oder aus Gastromatic: Name, Personalnummer, Gesellschaft, ob du aktiv beschäftigt bist und dein Terminal-Pin. Der Pin wird nur verschlüsselt (als Hash) gespeichert, nie im Klartext.
 - Optional, wenn die Stempelprüfung eingeschaltet ist: ob du heute eingestempelt warst – nur ja oder nein, keine Arbeitszeiten.
 - Deine Buchungen: Datum und Uhrzeit des Essens.
 - Bei Gästen: Name des Gastes, zahlende Firma, Grund und wer eingeladen hat.
@@ -30,9 +30,10 @@ Art. 6 Abs. 1 lit. b DSGVO (Durchführung des Arbeitsverhältnisses) und Art. 6 
 
 ## Wer bekommt die Daten?
 
-- HR und die Direktion über einen geschützten Zugang.
-- Einmal im Monat geht eine Excel-Datei mit der Anzahl der Essen pro Person an HR, die sie an unser Steuerbüro weitergibt.
-- Der Server steht in Deutschland. [Anbieter ergänzen.] Es werden keine externen Dienste eingebunden.
+- HR und die Direktion über einen geschützten Zugang (Anmeldung mit Code per E-Mail).
+- Einmal im Monat erstellt HR eine Excel-Datei mit der Anzahl der Essen pro Person und gibt sie an unser Steuerbüro weiter.
+- Die App läuft bei Cloudflare, Inc. als Auftragsverarbeiter. Die Datenbank ist auf die Europäische Union beschränkt. [Auftragsverarbeitungsvertrag und Angaben zu Drittlandübermittlungen bitte von der bzw. dem Datenschutzbeauftragten prüfen lassen.]
+- Es werden keine weiteren externen Dienste eingebunden, auch keine Schriften oder Statistik-Werkzeuge.
 
 ## Wie lange werden die Daten gespeichert?
 

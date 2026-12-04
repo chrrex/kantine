@@ -1,161 +1,104 @@
 # Kantinen-App · Schloss & Gut Liebenberg
 
-Mitarbeitende buchen ihr Mittagessen am Tablet in der Kantine mit ihrem **Gastromatic-Terminal-Pin**. Gebucht wird nur, wer in Gastromatic aktiv ist und heute eingestempelt war. Mitarbeitende können **Gäste** eintragen (zahlende Firma, Gastname, Grund). Einmal im Monat geht automatisch eine **Excel-Datei** an HR für das Steuerbüro: ein Tabellenblatt pro Gesellschaft, ein Blatt für Gäste.
+Mitarbeitende buchen ihr Mittagessen am Tablet in der Kantine mit ihrem **Terminal-PIN**. Sie können **Gäste** (zahlende Firma, Gastname, Grund) und **Gruppen** (Anzahl Essen) eintragen. HR erstellt in der Verwaltung jeden Monat das **Excel für das Steuerbüro**: ein Blatt je Gesellschaft, dazu Gäste und Gruppen.
 
-Grundlage: Lastenheft und Wireframes (Oktober 2026).
-
-## Klick-Demo
-
-Online ohne Server ausprobieren: **https://chrrex.github.io/kantine/** (gleiche Oberfläche, Testdaten nur im eigenen Browser, Gastromatic und Mailversand simuliert). Die Demo liegt in `docs/` und wird mit `npm run build:demo` aus `public/` und `demo/` neu gebaut.
-
-Die iPad-Version ohne Server: **https://chrrex.github.io/kantine/ipad/** (siehe Abschnitt „iPad-Version ohne Server“).
+Läuft auf **Cloudflare** (Worker + D1-Datenbank), wird über GitHub bereitgestellt. Die frühere Server- und iPad-Version liegt in `alt/`, die iPad-Testversion läuft bis zur Umstellung weiter unter https://chrrex.github.io/kantine/ipad/.
 
 ## Bestandteile
 
-| Bereich | Adresse | Wer |
+| Bereich | Adresse | Zugang |
 | --- | --- | --- |
-| Kantinen-Tablet | `/kiosk` (einmalig über den Freischalt-Link öffnen) | alle Mitarbeitenden |
-| Verwaltung | `/admin` | HR und Direktion |
+| Kantinen-Tablet | `/kiosk/` | einmal mit dem Freischalt-Link freischalten |
+| Verwaltung | `/admin/` | Cloudflare Access (Code per E-Mail), Adressen in `LESER` / `SCHREIBER` |
+| Datenschutzhinweise | `/shared/datenschutz.html` | öffentlich |
 
-## Schnellstart (Testdaten)
+## Funktionen
 
-Voraussetzung: **Node.js 22.13 oder neuer** (keine Datenbank-Installation, kein Docker nötig – die Daten liegen in einer SQLite-Datei unter `data/`).
-
-```bash
-npm install
-cp .env.example .env      # Werte eintragen (APP_SECRET, KIOSK_KEY, ADMIN_EMAIL, ADMIN_PASSWORD)
-npm start
-```
-
-Dann:
-
-1. `http://localhost:3000/admin` öffnen und mit ADMIN_EMAIL / ADMIN_PASSWORD anmelden.
-2. Unter **Settings** die Auswahllisten „Zahlende Firma“ und „Grund“ füllen und speichern.
-3. Den **Freischalt-Link** (Settings → Tablet) im Browser öffnen: das ist die Kantinenansicht.
-
-Test-Pins im Modus `GASTROMATIC_MODE=mock`:
-
-| Pin | Ergebnis |
-| --- | --- |
-| 1111, 2222, 3333 | Essen wird gebucht |
-| 4444 | nicht aktiv |
-| 5555 | heute nicht eingestempelt |
-| 6666 | Gastromatic nicht erreichbar → wird trotzdem gebucht, Vermerk „Stempelung nicht geprüft“ |
-| 7777 | ausgeschieden |
-
-## Ablauf am Tablet
-
-1. Pin eingeben → Prüfung: Pin bekannt? Aktiv? Heute schon gegessen? Heute eingestempelt?
-2. Erfolg: grüner Bildschirm mit Vorname und Ton. Fehler: roter Bildschirm mit Klartext und Fehlerton.
-3. Nach 5 falschen Pins in Folge sperrt das Tablet für 1 Minute.
-4. „Gäste einladen“: Pin → Firma, Grund (Liste oder „Sonstiges“ mit Freitext), ein oder mehrere Gäste. Das eigene Essen ist vorausgewählt und kann abgewählt werden.
-
-## Ohne WLAN (Offline-Modus)
-
-- Ist das Tablet ohne Verbindung, erscheint oben ein deutlicher Hinweis „Keine WLAN-Verbindung“. Gebucht werden kann trotzdem: Die Eingabe wird mit dem öffentlichen Schlüssel des Servers verschlüsselt (RSA-OAEP), auf dem Tablet zwischengespeichert und mit gelbem Bildschirm „Gespeichert – wird nachgereicht“ bestätigt.
-- Sobald die Verbindung wieder steht, schickt das Tablet alles automatisch. Erst dann prüft der Server Pin, Aktiv-Status, „schon gebucht“ und Stempelung. Angenommene Buchungen tragen den Vermerk „offline erfasst“ (auch in der Excel), abgelehnte stehen im Admin unter „Offline erfasst – nachträglich abgelehnt“.
-- Gäste einladen geht nur mit Verbindung. Einträge, die älter als 7 Tage sind, werden nicht mehr angenommen.
-- Die Tablet-Seite startet dank Service Worker auch ohne WLAN.
-- **Voraussetzung: HTTPS.** Verschlüsselung im Browser und Service Worker funktionieren nur über HTTPS. Ohne HTTPS zeigt das Tablet bei WLAN-Ausfall „Buchen ist gerade nicht möglich“.
-
-## Gastromatic anbinden
-
-1. In Gastromatic auf der API-Verwaltungsseite einen Zugang anlegen (Client ID + Client Secret) mit Lesezugriff auf Organisationen, Mitarbeiter und – falls angeboten – Stempelzeiten.
-2. In der `.env` `GASTROMATIC_MODE=live` setzen und neu starten.
-3. Im Admin unter **Settings → Gastromatic** Client ID und Secret eintragen, **Verbindung testen**, dann **Mitarbeiter jetzt abgleichen**.
-
-Was die App abruft (nur lesend, nur diese Felder):
-
-- `/organizations/` → Gesellschaften
-- `/organizations/{id}/employees/` → id, Personalnummer, Name, `terminal_id` (Pin), `is_active`, Austritts-/Deaktivierungsdatum
-- `/punch_times/` und `/actual_times/` für den heutigen Tag → „war eingestempelt“
-
-Der Abgleich läuft jede Nacht ab 2 Uhr automatisch. Pins werden nur als Hash gespeichert.
-
-**Beim ersten Live-Abgleich prüfen:** Steckt der Terminal-Pin wirklich im Feld `terminal_id`? Die Meldung nach dem Abgleich zeigt, wie viele Mitarbeitende einen Pin haben. Ist die Zahl 0, muss das Feld in `src/gastromatic.js` angepasst werden.
-
-## Excel und Mailversand
-
-- Versandtag (1.–28.) unter Settings. Die Datei enthält alles seit dem letzten Versand bis zum Vortag.
-- Absender ist ein eigenes Postfach (SMTP, z. B. Microsoft 365: `smtp.office365.com`, Port 587). Mit **Testmail senden** prüfen.
-- Schlägt der Versand fehl, versucht die App es stündlich erneut. Der Status steht im Admin.
-- Jederzeit manuell: **Excel herunterladen** (frei wählbarer Zeitraum) oder **Jetzt versenden**.
+- **Mitarbeiterliste** aus einer Excel-/CSV-Datei von HR (Vorschau mit Fehlerprüfung, dann übernehmen) **oder** aus Gastromatic (Abgleich jede Nacht, optional Stempelprüfung). Umschalten unter *Mitarbeitende → Quelle*.
+- **Tablet:** PIN → grüner Bildschirm mit Vorname. Nach 5 falschen PINs 1 Minute Sperre. Ohne WLAN wird die Eingabe verschlüsselt zwischengespeichert (gelber Bildschirm) und automatisch nachgereicht; Gäste und Gruppen gehen nur online.
+- **Verwaltung:** Buchungen filtern, stornieren und nachtragen (immer mit Kommentar), Monatsabrechnung als Excel, Erinnerung ab einem einstellbaren Tag, Protokoll aller Änderungen.
+- **Löschfrist:** Buchungen, Gästedaten und Protokoll werden nach 12 Monaten (einstellbar) jede Nacht automatisch gelöscht.
 
 ## Datenschutz und Sicherheit
 
-- Gespeichert: Gastromatic-ID, Personalnummer, Name, Gesellschaft, Pin-Hash, Aktiv-Status; Buchungen und Gästedaten. Keine Bank-, Steuer- oder Sozialversicherungsdaten.
-- Buchungen, Gästedaten und Protokoll werden nach 12 Monaten automatisch gelöscht (einstellbar).
-- Zugangsdaten (Gastromatic-Secret, Postfach-Passwort) liegen verschlüsselt in der Datenbank.
-- Jede Stornierung, jeder Nachtrag und jede Änderung der Settings steht mit Name und Zeitpunkt im Protokoll.
-- Datenschutzhinweise: am Tablet über den Button „Datenschutz“, in der Verwaltung über den Link „Datenschutz“. Der Text wird im Admin unter **Settings → Datenschutzhinweise** bearbeitet (mit Vorschau); der Standardtext liegt in `public/shared/privacy-default.txt` und ist ein Entwurf, der vor dem Start geprüft werden muss.
-- Schriften werden lokal ausgeliefert (kein Abruf bei Google).
-- Die `.env` und der Ordner `data/` gehören nie ins Repository (stehen in `.gitignore`).
+- PINs werden nur als HMAC mit dem Geheimnis `APP_SECRET` gespeichert, nie im Klartext, nie im Protokoll, nie in Fehlermeldungen.
+- Die Importdatei liest der Browser; zum Server gehen nur die Zeilen über HTTPS.
+- Die Datenbank wird mit **Jurisdiktion EU** angelegt (Daten bleiben in der EU).
+- Verwaltung nur über Cloudflare Access; der Worker prüft das Token selbst. Lesen nur für `LESER`/`SCHREIBER`, ändern nur für `SCHREIBER`. Jeder Excel-Abruf steht im Protokoll.
+- Tablet-Cookie: HttpOnly, Secure, SameSite=Strict. Ein neuer Freischalt-Link sperrt alle alten Tablets.
+- Offline-Eingaben sind mit dem öffentlichen Schlüssel des Servers verschlüsselt (RSA-OAEP); der private Schlüssel liegt verschlüsselt in der Datenbank.
+- Keine fremden Skripte oder Schriften (Content-Security-Policy in `public/_headers`).
+- Der Standardtext der Datenschutzhinweise (`public/shared/privacy-default.txt`) ist ein Entwurf und muss vor dem Start von der bzw. dem Datenschutzbeauftragten geprüft werden (Auftragsverarbeitung Cloudflare).
 
-## iPad-Version ohne Server
+## Einrichtung bei Cloudflare (einmalig)
 
-Variante für den Betrieb nur auf einem iPad, ohne Server und ohne Schnittstellen. Gleiche Oberfläche, aber:
+Die Menüs werden gelegentlich umbenannt. Wenn ein Punkt anders heißt, nach dem fett gedruckten Begriff suchen.
 
-- **Mitarbeiterliste per Datei:** HR spielt eine Excel- (.xlsx) oder CSV-Datei mit den Spalten `Personalnummer, Vorname, Nachname, Gesellschaft, PIN` (optional `Aktiv`) ein, z. B. aus dem Netzwerkordner über die Dateien-App. Vorschau mit Fehlerprüfung (doppelte PINs, fehlende Namen) vor dem Übernehmen. Wer in der neuen Liste fehlt, wird gesperrt; Buchungen bleiben. PINs werden nur als Hash gespeichert.
-- **Einzelne Personen:** In Settings → Mitarbeiterliste lassen sich Personen von Hand hinzufügen (mit PIN-Prüfung) und löschen. Gelöschte Personen können nicht mehr buchen; ihre bisherigen Buchungen bleiben bis zum Ablauf der Löschfrist in der Abrechnung. Ein neuer Datei-Import sperrt auch von Hand angelegte Personen, wenn sie nicht in der Datei stehen.
-- **Daten auf dem Gerät:** Buchungen liegen in der Browser-Datenbank (IndexedDB) des iPads. Läuft komplett ohne WLAN.
-- **Monatsabrechnung per Knopfdruck:** In der Verwaltung zeigt eine Tabelle alle Monate mit Buchungen (Anzahl Essen, Gästeessen, letzter Export). Je Monat ein Button „Exportieren“, dazu „Alle Daten exportieren“. Der Export öffnet das Teilen-Menü („In Dateien sichern“ in den Netzwerkordner oder „Mail“). Ab dem eingestellten Tag erinnert ein Hinweis am Tablet und in der Verwaltung, bis der Vormonat exportiert ist.
-- **Verwaltung am iPad:** Logo am Tablet 3 Sekunden gedrückt halten. Zugang mit Admin-PIN (6–12 Ziffern) statt E-Mail und Passwort; beim ersten Öffnen wird sie festgelegt, dazu gibt es einen Wiederherstellungscode. Abmeldung nach 30 Minuten.
-- **Gruppen anmelden:** Zweiter Button am Tablet. Eigene PIN, dann zahlende Firma, Gruppenname, Anzahl Essen und optional eine Bemerkung. Im Excel auf dem Blatt „Gruppen“ (mit Summe je zahlender Firma), in der Verwaltung als eigene Art „Gruppen“ (stornierbar).
-- **Buchungen löschen:** Settings → „Buchungen löschen“ (mit Admin-PIN) entfernt alle Essen, Gästeessen und Exporte, z. B. Testdaten vor dem Start. Mitarbeitende, PINs und Einstellungen bleiben.
-- **Datensicherung:** Sicherung als Datei erstellen und im Netzwerkordner ablegen, bei Bedarf wieder einspielen.
-- **Nicht enthalten:** Gastromatic-Abgleich, Stempelprüfung, automatischer Mailversand, mehrere Benutzer, Offline-Nachprüfung.
+1. **Datenbank:** Speicher & Datenbanken → **D1** → **Datenbank erstellen**. Name `kantine`, unter Standort **Jurisdiktion: Europäische Union** wählen. Die **Datenbank-ID** in `wrangler.jsonc` bei `database_id` eintragen (auf GitHub direkt in der Datei bearbeiten).
+2. **Worker:** Workers & Pages → Erstellen → **Repository importieren** → `chrrex/kantine`. Projektname `kantine`, Build-Befehl leer, Bereitstellungsbefehl `npx wrangler deploy`. Den Schalter *Mit Cloudflare Access schützen* **aus** lassen (sonst kommt das Tablet nicht durch).
+3. **Access für die Verwaltung:** Zero Trust → Access-Steuerung → **Anwendungen** → Anwendung hinzufügen → **Self-hosted**. Name „Kantine Verwaltung“. Zwei öffentliche Hostnamen: `kantine.<konto>.workers.dev` mit Pfad `admin` und dieselbe Adresse mit Pfad `api/admin`. Richtlinie: Aktion **Allow**, **Include → E-Mails** mit allen Adressen aus HR und Direktion. Anmeldemethode **One-time PIN** anhaken. Danach den **Application Audience (AUD) Tag** kopieren.
+4. **Variablen:** Worker → Einstellungen → **Variablen und Geheimnisse**:
 
-- **Updates nur auf Knopfdruck:** Settings → App-Version → „Nach Update suchen“ → „Update installieren“. Ohne diesen Schritt bleibt die installierte Version, auch wenn das iPad online ist. Technik: `sw.js` bleibt bei jedem Build gleich, die Version und Dateiliste stehen in `version.json`.
+| Name | Typ | Wert |
+| --- | --- | --- |
+| `APP_SECRET` | **Geheimnis** | lange Zufallszeichenfolge (mind. 32 Zeichen, z. B. aus dem Passwortmanager). Später nicht mehr ändern – sonst müssen Mitarbeiterliste und Tablet neu eingerichtet werden. |
+| `ACCESS_TEAM_DOMAIN` | Text | `<teamname>.cloudflareaccess.com` |
+| `ACCESS_AUD` | Text | AUD-Tag aus Schritt 3 |
+| `SCHREIBER` | Text | Adressen, die ändern dürfen (mit Komma) |
+| `LESER` | Text | optional: Adressen, die nur ansehen und exportieren dürfen |
+| `GASTROMATIC_CLIENT_ID` | Text | optional, für die Gastromatic-Anbindung |
+| `GASTROMATIC_CLIENT_SECRET` | **Geheimnis** | optional |
 
-Bauen: `npm run build:ipad` → `dist-ipad/` (zum Hochladen auf einen beliebigen Webspace mit HTTPS) und Kopie in `docs/ipad/` (GitHub Pages). Code: `ipad/`.
+5. **Start:** `https://kantine.<konto>.workers.dev/admin/` öffnen → E-Mail → Code. Unter **Mitarbeitende** die Liste importieren (Vorlage dort herunterladen), unter **Settings** die Auswahllisten prüfen und den **Freischalt-Link** einmal in Safari auf dem Tablet öffnen, dann „Zum Home-Bildschirm“ und Geführten Zugriff einschalten.
 
-Einrichtung am iPad:
-1. In Safari die Adresse der iPad-Version öffnen (muss HTTPS sein), dann Teilen → „Zum Home-Bildschirm“. Nur so schützt iPadOS die Daten vor automatischem Löschen.
-2. Kantine über das neue Symbol starten, Logo 3 Sekunden halten, Admin-PIN festlegen, Wiederherstellungscode notieren.
-3. Settings → Mitarbeiterliste → Datei auswählen → Import übernehmen.
-4. Geführten Zugriff (Bedienungshilfen) einschalten, damit das iPad in der App bleibt.
+## Gastromatic anbinden
 
-Wichtig: Die Daten gibt es nur auf diesem iPad. Regelmäßig (z. B. nach jeder Monatsabrechnung) eine Sicherung erstellen. Die Importdatei enthält PINs im Klartext: nur im HR-Ordner ablegen oder nach dem Import löschen. Safari-Verlauf und Websitedaten nicht löschen.
+1. In Gastromatic einen API-Zugang mit Lesezugriff auf Organisationen, Mitarbeiter und Stempelzeiten anlegen.
+2. `GASTROMATIC_CLIENT_ID` und `GASTROMATIC_CLIENT_SECRET` im Worker anlegen.
+3. Verwaltung → Mitarbeitende → **Verbindung prüfen**. Die Ausgabe enthält keine Namen und keine PINs, nur Anzahlen und befüllte Felder. Wichtig: Steht bei `aktiv_mit_terminal_pin` eine 0, liegt der PIN in einem anderen Feld als `terminal_id`.
+4. Erst dann die Quelle auf **Gastromatic** stellen und **Jetzt abgleichen**. Danach gleicht die App jede Nacht ab.
 
-## Updates und Freigaben
+## Wenn etwas nicht klappt
 
-- Entwickelt wird auf dem Zweig `main`. Auf den Server kommt nur, was auf dem Zweig **`release`** liegt.
-- Freigeben: `git push origin main:release` (nur nach erfolgreichen Tests).
-- Der Server holt sich neue Versionen jede Nacht um 3:30 selbst (`deploy/kantine-update.timer` → `scripts/update.sh`, Windows: `scripts/update.ps1` über die Aufgabenplanung).
-- Das Update-Skript sichert vorher die Datenbank (`/opt/kantine/backups`, 14 Stück), installiert, führt `npm test` aus, startet neu und prüft, ob die App antwortet. Schlägt etwas fehl, wird automatisch die vorherige Version wiederhergestellt.
-- Von Hand: `sudo /opt/kantine/app/scripts/update.sh`; Protokoll: `journalctl -u kantine-update`.
+- **„Das Geheimnis APP_SECRET fehlt“:** Variable anlegen, danach neu laden.
+- **„Zugangsschutz ist noch nicht eingerichtet“:** `ACCESS_TEAM_DOMAIN` oder `ACCESS_AUD` fehlen.
+- **„Datenbank ist noch nicht verbunden“ / Bereitstellung schlägt fehl:** `database_id` in `wrangler.jsonc` fehlt oder passt nicht.
+- **„Du bist nicht angemeldet“:** Die Access-Anwendung deckt `/admin` oder `/api/admin` nicht ab, oder der AUD-Tag stimmt nicht.
+- **Kein Code per E-Mail:** Adresse steht in keiner Allow-Regel (Cloudflare schickt dann stillschweigend nichts) oder One-time PIN ist nicht aktiv. Adressen unter „Include“, nicht „Require“.
+- **Tablet zeigt „nicht freigeschaltet“:** aktuellen Freischalt-Link aus Settings öffnen.
+- **Variablen verschwinden nach Push:** `"keep_vars": true` muss in `wrangler.jsonc` stehen.
 
-## Betrieb
+## Entwicklung
 
-- Läuft auf jedem Server mit Node.js (Linux, Windows). Für den Dauerbetrieb z. B. mit `pm2` oder als systemd-Dienst starten.
-- Für den Zugriff von außen einen Reverse Proxy mit HTTPS davorschalten, dann `COOKIE_SECURE=true` und `TRUST_PROXY=1` setzen.
-- Sicherung: regelmäßig den Ordner `data/` sichern.
-- Tests: `npm test`
+- Tests (Logik mit nachgebauter D1 und Gastromatic-Attrappe): `npm test`
+- Oberfläche lokal: `node test/dev-server.js` → http://localhost:8788/admin/ (Anmeldung als `hr@sgl.test`, mit `?als=leser@sgl.test` als Leser)
+- Ein Push auf `main` stellt automatisch bereit (1–3 Minuten).
+- Datensicherung: D1 → Datenbank → **Time Travel** (Wiederherstellung auf einen Zeitpunkt der letzten Tage) oder `npx wrangler d1 export kantine --remote --output=backup.sql`.
 
 ## Aufbau
 
 ```
-server.js              Einstieg, Sicherheits-Header
-src/config.js          Konfiguration aus .env
-src/db.js              SQLite-Schema, Settings
-src/gastromatic.js     API-Client (live) und Testdaten (mock)
-src/sync.js            Mitarbeiter-Abgleich
-src/booking.js         Prüfungen und Buchungen am Tablet
-src/excel.js           Excel-Datei
-src/export.js          Monatsversand
-src/scheduler.js       nächtlicher Abgleich, Versand, Löschfrist
-src/auth.js            Admin-Login, Tablet-Freischaltung
-src/routes-*.js        API
-public/kiosk/          Tablet-Oberfläche
-public/admin/          Verwaltung
+wrangler.jsonc          Worker, Datenbank-Bindung, nächtlicher Lauf
+src/worker.js           Routen mit Zugang, Tabellen, nächtlicher Lauf
+src/api/_middleware.js  Access-Token prüfen, Tablet-Cookie prüfen
+src/api/kiosk.js        Tablet: PIN, Essen, Gäste, Gruppen
+src/api/offline.js      verschlüsselte Offline-Buchungen
+src/api/admin.js        Verwaltung, Monatsabrechnung, Löschfrist
+src/api/mitarbeiter.js  Datei-Import, Personen
+src/api/gastromatic.js  Gastromatic (Prüfen, Abgleich, Stempelprüfung)
+public/kiosk/           Tablet-Oberfläche
+public/admin/           Verwaltung (Excel entsteht im Browser)
+public/shared/          Schriften, Logo, Datenschutzhinweise
+test/                   Tests und lokaler Testserver
+alt/                    frühere Server- und iPad-Version (Archiv)
+docs/                   GitHub Pages: iPad-Testversion und Klick-Demo
 ```
 
 ## Offene Punkte
 
-- Gastromatic-Zugang anlegen und Feld `terminal_id` beim ersten Abgleich prüfen
-- Postfach kantine@… einrichten
-- Hosting festlegen (Server bei SGL bzw. Stiftung oder externer Anbieter, Serverstandort Deutschland)
-- Spaltenwünsche des Steuerbüros abgleichen
+- Datenschutzhinweise und Auftragsverarbeitung Cloudflare von der bzw. dem Datenschutzbeauftragten prüfen lassen
 - Betriebsrat informieren
-- Falls eine Person mehreren Gesellschaften mit demselben Pin zugeordnet ist, wird das Essen der Gesellschaft mit der kleineren Personalnummer zugeordnet – mit HR klären, ob das passt
+- Gastromatic-API-Zugang anlegen und mit „Verbindung prüfen“ das PIN-Feld bestätigen
+- Automatischer Mailversand an HR (später, z. B. über Cloudflare Email)
+- Umstellung vom iPad-Test auf diese Version, danach `docs/ipad` abschalten
 - Später: Übernahme ins WIR-Portal

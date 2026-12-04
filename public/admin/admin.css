@@ -125,3 +125,30 @@ code { background: var(--green-tint); padding: 1px 5px; border-radius: 4px; font
 
 .offline-head { padding: 16px 16px 4px; }
 .offline-head p { margin: 4px 0 8px; }
+
+/* ---------- Ergänzungen Cloudflare-Version (Monatsabrechnung, Import, Gastromatic) ---------- */
+.local-due { background: #FFF1D6; color: #1F2419; border-left: 4px solid #C98A00; margin: 0; }
+.local-card .big-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.local-card .report { margin: 0; padding-left: 18px; font-size: 14px; }
+.local-card .report.err li { color: #A23B2A; }
+.local-card .report.warn li { color: #7A5A00; }
+.file-btn { position: relative; overflow: hidden; }
+.file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 100px; }
+.local-export { margin-bottom: 20px; }
+.emp-table { max-height: 420px; overflow: auto; }
+.emp-table table { font-size: 14px; }
+.month-table th.num, .month-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.month-table td.action, .month-table th:last-child { text-align: right; white-space: nowrap; }
+.month-table tfoot th, .month-table tfoot td { border-top: 2px solid #D8D8CC; font-weight: 700; vertical-align: middle; }
+.month-table .never { color: #A23B2A; font-weight: 600; }
+.month-table .current { color: #6B6B5E; font-weight: 400; font-size: 14px; }
+.month-table td { vertical-align: middle; }
+.month-table tbody td { padding-top: 10px; padding-bottom: 10px; }
+.month-table tfoot th { font-size: inherit; color: inherit; text-transform: none; letter-spacing: 0; }
+.danger-link { color: #A23B2A; }
+.row.between { justify-content: space-between; }
+#li-search { max-width: 320px; }
+.probe { margin: 0; padding: 12px; background: #F5F5F0; border-radius: 8px; font: 13px/1.4 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 360px; overflow: auto; }
+.check input[type="radio"] { width: 18px; height: 18px; }
+#view-gate .row { justify-content: center; }
+a.btn { text-decoration: none; }
