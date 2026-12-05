@@ -651,6 +651,17 @@
     navigator.serviceWorker.register('/kiosk/sw.js', { scope: '/kiosk/' }).catch(() => {});
   }
 
+  // Bildschirm anlassen (Screen Wake Lock), solange die Kantinen-Seite offen ist.
+  // Safari verlangt dafür teils eine Berührung, darum auch beim ersten Tippen erneut anfragen.
+  let wakeLock = null;
+  async function keepAwake() {
+    if (!('wakeLock' in navigator) || document.visibilityState !== 'visible' || (wakeLock && !wakeLock.released)) return;
+    try { wakeLock = await navigator.wakeLock.request('screen'); } catch { /* nicht erlaubt oder nicht unterstützt */ }
+  }
+  keepAwake();
+  document.addEventListener('visibilitychange', keepAwake);
+  document.addEventListener('pointerdown', keepAwake, { passive: true });
+
   // Einmal pro Nacht neu laden, damit neue Versionen ankommen (nur wenn gerade niemand tippt)
   const startedAt = Date.now();
   setInterval(() => {
