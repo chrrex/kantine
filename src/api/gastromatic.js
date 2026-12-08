@@ -168,6 +168,7 @@ export async function abgleichen(env, wer = 'system') {
           company_id = excluded.company_id, pin_hash = excluded.pin_hash, pin_len = excluded.pin_len, is_active = excluded.is_active, deleted = 0,
           deactivation_date = excluded.deactivation_date, leave_date = excluded.leave_date,
           geaendert_von = excluded.geaendert_von, geaendert_am = excluded.geaendert_am`).bind(JSON.stringify(rows), wer, start),
+      db.prepare('DELETE FROM companies WHERE id NOT IN (SELECT company_id FROM employees WHERE company_id IS NOT NULL)'),
       einstellungSetzen(env, 'last_sync_at', start, wer),
       einstellungSetzen(env, 'last_sync_status', 'ok', wer),
       einstellungSetzen(env, 'last_sync_error', '', wer),

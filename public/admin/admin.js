@@ -410,8 +410,15 @@
         h('td', {}, e.staff_number || ''), h('td', { class: 'nowrap' }, `${e.last_name}, ${e.first_name}`), h('td', {}, e.company),
         h('td', {}, e.is_active ? (e.has_pin ? 'aktiv' : 'aktiv, ohne PIN') : 'gesperrt'), h('td', {}, del));
     }));
-    const c = await api('/api/admin/companies');
-    if (c.ok) $('ea-companies').replaceChildren(...c.rows.map((x) => h('option', { value: x.name })));
+    // Nur Gesellschaften aus der aktuellen Mitarbeiterliste
+    const c = await api('/api/admin/companies?aktiv=1');
+    if (c.ok) {
+      const sel = $('ea-company');
+      const vorher = sel.value;
+      sel.replaceChildren(h('option', { value: '' }, 'Gesellschaft auswählen'), ...c.rows.map((x) => h('option', { value: x.name }, x.name)));
+      if (c.rows.some((x) => x.name === vorher)) sel.value = vorher;
+      else if (c.rows.length === 1) sel.value = c.rows[0].name;
+    }
   }
   let listTimer;
   $('li-search').addEventListener('input', () => { clearTimeout(listTimer); listTimer = setTimeout(loadEmployees, 200); });
@@ -420,7 +427,7 @@
     ev.preventDefault();
     const r = await api('/api/admin/employees', { method: 'POST', body: { first_name: $('ea-first').value, last_name: $('ea-last').value, staff_number: $('ea-nr').value, pin: $('ea-pin').value, company: $('ea-company').value } });
     $('ea-result').textContent = r.ok ? `${r.name} ${r.revived ? 'wieder aktiviert' : 'hinzugefügt'} – kann jetzt am Tablet buchen.` : r.error;
-    if (r.ok) { for (const id of ['ea-first', 'ea-last', 'ea-nr', 'ea-pin']) $(id).value = ''; companiesLoaded = false; loadEmployeesTab(); }
+    if (r.ok) { for (const id of ['ea-first', 'ea-last', 'ea-nr', 'ea-pin', 'ea-company']) $(id).value = ''; companiesLoaded = false; loadEmployeesTab(); }
   });
 
   // ---------- Settings ----------

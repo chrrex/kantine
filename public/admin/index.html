@@ -151,9 +151,8 @@
             <input id="ea-last" placeholder="Nachname" aria-label="Nachname" required>
             <input id="ea-nr" placeholder="Personalnummer (optional)" aria-label="Personalnummer" inputmode="numeric">
             <input id="ea-pin" type="password" placeholder="Terminal-PIN" aria-label="Terminal-PIN" inputmode="numeric" autocomplete="off" required>
-            <input id="ea-company" class="span2" list="ea-companies" placeholder="Gesellschaft (auswählen oder neu eintippen)" aria-label="Gesellschaft">
+            <select id="ea-company" class="span2" aria-label="Gesellschaft" required><option value="">Gesellschaft auswählen</option></select>
           </div>
-          <datalist id="ea-companies"></datalist>
           <button class="btn primary" type="submit">Hinzufügen</button>
           <p class="small" id="ea-result" role="status"></p>
           <span class="small muted">Achtung: Beim nächsten Import oder Gastromatic-Abgleich wird gesperrt, wer nicht in der Liste steht – auch hier hinzugefügte Personen.</span>

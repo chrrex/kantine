@@ -362,6 +362,7 @@ export async function aufraeumen(env) {
     db.prepare(`DELETE FROM employees WHERE (is_active = 0 OR deleted = 1)
       AND id NOT IN (SELECT employee_id FROM bookings) AND id NOT IN (SELECT host_employee_id FROM guests)
       AND id NOT IN (SELECT host_employee_id FROM gruppen)`),
+    db.prepare('DELETE FROM companies WHERE id NOT IN (SELECT company_id FROM employees WHERE company_id IS NOT NULL)'),
   ]);
   const geloescht = r.slice(0, 3).reduce((n, x) => n + (x.meta?.changes || 0), 0);
   await db.batch([

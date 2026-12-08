@@ -210,6 +210,9 @@ test('Verwaltung: Liste, Storno, Nachtrag, Monate, Export', async () => {
 });
 
 test('Person hinzufügen und löschen', async () => {
+  assert.match((await admin('POST', '/api/admin/employees', { first_name: 'X', last_name: 'Y', pin: '5555', company: 'Erfundene GmbH' })).data.error, /aus der Liste/);
+  const firmen = (await admin('GET', '/api/admin/companies?aktiv=1')).data.rows.map((c) => c.name).sort();
+  assert.deepEqual(firmen, ['Gutsbetrieb', 'Schloss & Gut Liebenberg']);
   assert.match((await admin('POST', '/api/admin/employees', { first_name: 'E', last_name: 'F', pin: '4711' })).data.error, /schon an Anna Becker/);
   const ok = await admin('POST', '/api/admin/employees', { first_name: 'Emil', last_name: 'Neu', pin: '91822', company: 'Gutsbetrieb' });
   assert.equal(ok.data.ok, true);
@@ -256,12 +259,14 @@ test('Gastromatic: Prüfen ohne Namen/PINs, Abgleich, Stempelprüfung', async ()
 
 test('Löschfrist und nächtlicher Lauf', async () => {
   const db = env.DB._db;
+  db.prepare("INSERT INTO companies (id, name) VALUES ('c-alt', 'Alte Testfirma')").run();
   db.prepare("INSERT INTO bookings (employee_id, date, time, source) VALUES ('x', '2020-01-01', '12:00', 'kiosk')").run();
   db.prepare("INSERT INTO guests (host_employee_id, date, time, paying_company, guest_name, reason) VALUES ('x', '2020-01-01', '12:00', 'a', 'Alt Gast', 'b')").run();
   let wait; await worker.scheduled({ cron: '30 1 * * *' }, env, { waitUntil: (p) => { wait = p; } }); await wait;
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM bookings WHERE date = '2020-01-01'").get().n, 0);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM guests WHERE guest_name = 'Alt Gast'").get().n, 0);
   assert.ok((await admin('GET', '/api/admin/audit')).data.rows.some((a) => a.action === 'cleanup'));
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM companies WHERE id = 'c-alt'").get().n, 0, 'verwaiste Gesellschaft entfernt');
 });
 
 test('Neuer Freischalt-Link sperrt alte Tablets', async () => {

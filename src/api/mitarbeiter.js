@@ -7,9 +7,12 @@ const norm = (s) => String(s ?? '').toLowerCase().normalize('NFKD').replace(/[̀
 const schluessel = (r) => (r.staff_number ? `nr:${r.staff_number}` : `name:${norm(r.last_name)}|${norm(r.first_name)}|${norm(r.company)}`);
 const MAX_ZEILEN = 3000;
 
-// GET /api/admin/companies
-export async function gesellschaften({ env }) {
-  const r = await env.DB.prepare('SELECT id, name FROM companies ORDER BY name').all();
+// GET /api/admin/companies  (?aktiv=1: nur Gesellschaften mit aktiven Mitarbeitenden, z. B. für „Person hinzufügen“)
+export async function gesellschaften({ env, request }) {
+  const nurAktiv = new URL(request.url).searchParams.get('aktiv') === '1';
+  const r = await env.DB.prepare(`SELECT id, name FROM companies c
+    WHERE ?1 = 0 OR EXISTS (SELECT 1 FROM employees e WHERE e.company_id = c.id AND e.is_active = 1 AND e.deleted = 0)
+    ORDER BY name`).bind(nurAktiv ? 1 : 0).all();
   return json({ ok: true, rows: r.results || [] });
 }
 
@@ -110,6 +113,8 @@ export async function importieren({ request, env, data }) {
         first_name = excluded.first_name, last_name = excluded.last_name, company_id = excluded.company_id, pin_hash = excluded.pin_hash, pin_len = excluded.pin_len,
         is_active = excluded.is_active, deleted = 0, geaendert_von = excluded.geaendert_von, geaendert_am = excluded.geaendert_am`)
       .bind(JSON.stringify(rows), data.wer, t),
+    // Gesellschaften, zu denen niemand mehr gehört, entfernen
+    db.prepare('DELETE FROM companies WHERE id NOT IN (SELECT company_id FROM employees WHERE company_id IS NOT NULL)'),
     einstellungSetzen(env, 'last_import_at', t, data.wer),
     einstellungSetzen(env, 'last_import_file', datei, data.wer),
     protokoll(env, data.wer, 'employees_imported', { file: datei, total: summary.total, active: summary.active, added: summary.added, deactivated: summary.deactivated }),
@@ -134,9 +139,10 @@ export async function hinzufuegen({ request, env, data }) {
   const clash = await env.DB.prepare('SELECT first_name, last_name FROM employees WHERE pin_hash = ?1 AND is_active = 1 AND deleted = 0 AND id <> ?2')
     .bind(h, e ? e.id : '').first();
   if (clash) return bad(`Diese PIN ist schon an ${clash.first_name} ${clash.last_name} vergeben. Jede PIN darf nur einmal vorkommen.`);
-  let firma = await env.DB.prepare('SELECT id, name FROM companies WHERE lower(name) = lower(?1)').bind(r.company).first();
+  // Nur Gesellschaften, die es in der aktuellen Mitarbeiterliste gibt
+  const firma = await env.DB.prepare('SELECT id, name FROM companies WHERE lower(name) = lower(?1)').bind(r.company).first();
+  if (!firma) return bad('Bitte eine Gesellschaft aus der Liste auswählen.');
   const st = [];
-  if (!firma) { firma = { id: `c-${zufall(6)}`, name: r.company }; st.push(env.DB.prepare('INSERT INTO companies (id, name) VALUES (?1, ?2)').bind(firma.id, firma.name)); }
   const id = e ? e.id : `e-${zufall(8)}`;
   const t = zeitstempel();
   st.push(env.DB.prepare(`INSERT INTO employees (id, schluessel, quelle, staff_number, first_name, last_name, company_id, pin_hash, pin_len, is_active, deleted, geaendert_von, geaendert_am)
